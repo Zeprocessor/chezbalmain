@@ -4,7 +4,9 @@ namespace App\Livewire\Admin\Products;
 
 use App\Models\Product;
 use App\Models\ProductImage;
+use App\Models\ProductVariant;
 use App\Models\Category;
+use App\Services\ImageService;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 use Illuminate\Support\Str;
@@ -33,6 +35,10 @@ class Edit extends Component
 
     public $newImages = [];
     public $existingImages = [];
+
+    // Déclinaisons (taille / couleur)
+    public $variants = [];
+    public $newVariant = ['size' => '', 'color' => '', 'quantity' => 0, 'sku' => ''];
 
     protected function rules()
     {
@@ -95,6 +101,84 @@ class Edit extends Component
         $this->is_new = $product->is_new;
 
         $this->loadExistingImages();
+        $this->loadVariants();
+    }
+
+    public function loadVariants()
+    {
+        $this->variants = $this->product->variants()
+            ->orderBy('size')
+            ->orderBy('color')
+            ->get()
+            ->map(fn ($variant) => [
+                'id' => $variant->id,
+                'size' => $variant->size,
+                'color' => $variant->color,
+                'quantity' => $variant->quantity,
+                'sku' => $variant->sku,
+            ])
+            ->toArray();
+    }
+
+    public function addVariant()
+    {
+        $this->validate([
+            'newVariant.size' => 'required|string|max:50',
+            'newVariant.color' => 'required|string|max:50',
+            'newVariant.quantity' => 'required|integer|min:0',
+            'newVariant.sku' => 'required|string|max:100|unique:product_variants,sku',
+        ], [], [
+            'newVariant.size' => 'taille',
+            'newVariant.color' => 'couleur',
+            'newVariant.quantity' => 'quantité',
+            'newVariant.sku' => 'SKU',
+        ]);
+
+        $exists = $this->product->variants()
+            ->where('size', $this->newVariant['size'])
+            ->where('color', $this->newVariant['color'])
+            ->exists();
+
+        if ($exists) {
+            $this->addError('newVariant.size', 'Cette combinaison taille / couleur existe déjà.');
+
+            return;
+        }
+
+        ProductVariant::create([
+            'product_id' => $this->product->id,
+            'size' => $this->newVariant['size'],
+            'color' => $this->newVariant['color'],
+            'quantity' => $this->newVariant['quantity'],
+            'sku' => $this->newVariant['sku'],
+        ]);
+
+        $this->newVariant = ['size' => '', 'color' => '', 'quantity' => 0, 'sku' => ''];
+        $this->loadVariants();
+
+        session()->flash('variant_success', 'Déclinaison ajoutée.');
+    }
+
+    public function updateVariantQuantity($variantId, $quantity)
+    {
+        $quantity = max(0, (int) $quantity);
+
+        ProductVariant::where('id', $variantId)
+            ->where('product_id', $this->product->id)
+            ->update(['quantity' => $quantity]);
+
+        $this->loadVariants();
+    }
+
+    public function removeVariant($variantId)
+    {
+        ProductVariant::where('id', $variantId)
+            ->where('product_id', $this->product->id)
+            ->delete();
+
+        $this->loadVariants();
+
+        session()->flash('variant_success', 'Déclinaison supprimée.');
     }
 
     public function loadExistingImages()
@@ -173,7 +257,7 @@ class Edit extends Component
         $currentMaxSort = $this->product->images()->max('sort_order') ?? -1;
 
         foreach ($this->newImages as $index => $image) {
-            $path = $image->store('products', 'public');
+            $path = app(ImageService::class)->storeOptimized($image, 'products');
 
             $isPrimary = !$this->product->images()->where('is_primary', true)->exists() && $index === 0;
 

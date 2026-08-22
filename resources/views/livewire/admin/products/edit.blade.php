@@ -366,4 +366,93 @@
             </div>
         </div>
     </form>
+
+    {{-- Déclinaisons (taille / couleur) : formulaire distinct, sauvegarde immédiate --}}
+    <div class="bg-white rounded-lg shadow-sm p-6 mt-6">
+        <div class="flex items-center justify-between mb-4">
+            <h2 class="text-lg font-semibold text-gray-800">Déclinaisons</h2>
+            <span class="text-sm text-gray-500">{{ count($variants) }} déclinaison(s)</span>
+        </div>
+
+        @if (session()->has('variant_success'))
+            <div class="mb-4 p-3 bg-green-100 text-green-700 rounded-lg text-sm">
+                {{ session('variant_success') }}
+            </div>
+        @endif
+
+        <p class="text-sm text-gray-500 mb-4">
+            Le stock de chaque déclinaison est décompté séparément du stock global du produit.
+        </p>
+
+        @if (count($variants) > 0)
+            <div class="overflow-x-auto mb-6">
+                <table class="min-w-full text-sm">
+                    <thead>
+                        <tr class="text-left text-gray-500 border-b">
+                            <th class="py-2 pr-4 font-medium">Taille</th>
+                            <th class="py-2 pr-4 font-medium">Couleur</th>
+                            <th class="py-2 pr-4 font-medium">SKU</th>
+                            <th class="py-2 pr-4 font-medium">Stock</th>
+                            <th class="py-2 font-medium"></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach ($variants as $variant)
+                            <tr class="border-b last:border-0" wire:key="variant-{{ $variant['id'] }}">
+                                <td class="py-2 pr-4 font-medium text-gray-900">{{ $variant['size'] }}</td>
+                                <td class="py-2 pr-4 text-gray-700">{{ $variant['color'] }}</td>
+                                <td class="py-2 pr-4 text-gray-500">{{ $variant['sku'] }}</td>
+                                <td class="py-2 pr-4">
+                                    <input
+                                        type="number"
+                                        min="0"
+                                        value="{{ $variant['quantity'] }}"
+                                        wire:change="updateVariantQuantity({{ $variant['id'] }}, $event.target.value)"
+                                        class="w-24 px-2 py-1 border border-gray-300 rounded focus:ring-2 focus:ring-blue-500"
+                                    >
+                                </td>
+                                <td class="py-2 text-right">
+                                    <button
+                                        type="button"
+                                        wire:click="removeVariant({{ $variant['id'] }})"
+                                        wire:confirm="Supprimer cette déclinaison ?"
+                                        class="text-red-600 hover:text-red-700 font-medium"
+                                    >
+                                        Supprimer
+                                    </button>
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        @else
+            <p class="text-sm text-gray-500 mb-6">Aucune déclinaison pour ce produit.</p>
+        @endif
+
+        <form wire:submit="addVariant" class="border-t pt-4">
+            <h3 class="text-sm font-medium text-gray-700 mb-3">Ajouter une déclinaison</h3>
+            <div class="grid grid-cols-1 md:grid-cols-5 gap-3 items-start">
+                <div>
+                    <input type="text" wire:model="newVariant.size" placeholder="Taille (M, L...)" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                    @error('newVariant.size') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                </div>
+                <div>
+                    <input type="text" wire:model="newVariant.color" placeholder="Couleur" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                    @error('newVariant.color') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                </div>
+                <div>
+                    <input type="text" wire:model="newVariant.sku" placeholder="SKU" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                    @error('newVariant.sku') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                </div>
+                <div>
+                    <input type="number" min="0" wire:model="newVariant.quantity" placeholder="Stock" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                    @error('newVariant.quantity') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                </div>
+                <button type="submit" class="px-4 py-2 bg-gray-900 text-white rounded-lg font-medium hover:bg-gray-800 transition">
+                    Ajouter
+                </button>
+            </div>
+        </form>
+    </div>
 </div>

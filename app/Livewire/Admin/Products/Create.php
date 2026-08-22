@@ -5,6 +5,7 @@ namespace App\Livewire\Admin\Products;
 use App\Models\Product;
 use App\Models\ProductImage;
 use App\Models\Category;
+use App\Services\ImageService;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 use Illuminate\Support\Str;
@@ -111,7 +112,7 @@ class Create extends Component
 
         // Store images
         foreach ($this->images as $index => $image) {
-            $path = $image->store('products', 'public');
+            $path = app(ImageService::class)->storeOptimized($image, 'products');
 
             ProductImage::create([
                 'product_id' => $product->id,
