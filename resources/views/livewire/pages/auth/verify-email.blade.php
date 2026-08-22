@@ -36,23 +36,28 @@ new #[Layout('layouts.guest')] class extends Component
 }; ?>
 
 <div>
-    <div class="mb-4 text-sm text-gray-600 dark:text-gray-400">
-        {{ __('Thanks for signing up! Before getting started, could you verify your email address by clicking on the link we just emailed to you? If you didn\'t receive the email, we will gladly send you another.') }}
+    <div class="mb-6">
+        <h1 class="font-montserrat text-2xl font-bold text-gray-900">Vérifiez votre email</h1>
+        <p class="mt-1 text-sm text-gray-500">
+            Merci pour votre inscription ! Cliquez sur le lien que nous venons de vous envoyer par email
+            pour activer votre compte. Si vous ne l'avez pas reçu, nous pouvons vous en renvoyer un.
+        </p>
     </div>
 
     @if (session('status') == 'verification-link-sent')
-        <div class="mb-4 font-medium text-sm text-green-600 dark:text-green-400">
-            {{ __('A new verification link has been sent to the email address you provided during registration.') }}
+        <div class="mb-4 rounded-lg bg-green-50 border border-green-200 px-4 py-3 text-sm font-medium text-green-700">
+            Un nouveau lien de vérification vient d'être envoyé à votre adresse email.
         </div>
     @endif
 
-    <div class="mt-4 flex items-center justify-between">
-        <x-primary-button wire:click="sendVerification">
-            {{ __('Resend Verification Email') }}
-        </x-primary-button>
+    <x-primary-button wire:click="sendVerification" class="w-full py-3">
+        <span wire:loading.remove wire:target="sendVerification">Renvoyer l'email de vérification</span>
+        <span wire:loading wire:target="sendVerification">Envoi...</span>
+    </x-primary-button>
 
-        <button wire:click="logout" type="submit" class="underline text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 dark:focus:ring-offset-gray-800">
-            {{ __('Log Out') }}
+    <p class="mt-6 text-center text-sm text-gray-600">
+        <button wire:click="logout" type="button" class="font-semibold text-gray-900 hover:underline">
+            Se déconnecter
         </button>
-    </div>
+    </p>
 </div>

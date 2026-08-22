@@ -58,6 +58,41 @@ class PagesRenderTest extends TestCase
         $this->get('/produit/' . $product->slug)->assertOk();
     }
 
+    public function test_auth_pages_carry_the_shop_identity_in_french(): void
+    {
+        $this->get('/login')
+            ->assertOk()
+            ->assertSee('CHEZ BALMAIN')
+            ->assertSee('Se connecter')
+            ->assertSee('Mot de passe oublié')
+            ->assertDontSee('Remember me')
+            ->assertDontSee('Log in');
+
+        $this->get('/register')
+            ->assertOk()
+            ->assertSee('Créer mon compte', false)
+            ->assertDontSee('Already registered?');
+
+        $this->get('/forgot-password')
+            ->assertOk()
+            ->assertSee('Mot de passe oublié')
+            ->assertDontSee('Email Password Reset Link');
+    }
+
+    public function test_the_profile_page_renders_with_the_shop_layout(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->get('/profile')
+            ->assertOk()
+            ->assertSee('Mon profil')
+            ->assertSee('Informations personnelles')
+            ->assertSee('Supprimer mon compte')
+            ->assertDontSee('Profile Information')
+            ->assertDontSee('Delete Account');
+    }
+
     public function test_the_cart_page_shows_the_discount_and_the_free_shipping_hint(): void
     {
         Coupon::create([

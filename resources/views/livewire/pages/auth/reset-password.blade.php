@@ -70,36 +70,42 @@ new #[Layout('layouts.guest')] class extends Component
 }; ?>
 
 <div>
-    <form wire:submit="resetPassword">
-        <!-- Email Address -->
+    <div class="mb-6">
+        <h1 class="font-montserrat text-2xl font-bold text-gray-900">Nouveau mot de passe</h1>
+        <p class="mt-1 text-sm text-gray-500">Choisissez un nouveau mot de passe pour votre compte.</p>
+    </div>
+
+    <form wire:submit="resetPassword" class="space-y-4">
+        <!-- Email -->
         <div>
-            <x-input-label for="email" :value="__('Email')" />
+            <x-input-label for="email" value="Adresse email" />
             <x-text-input wire:model="email" id="email" class="block mt-1 w-full" type="email" name="email" required autofocus autocomplete="username" />
             <x-input-error :messages="$errors->get('email')" class="mt-2" />
         </div>
 
-        <!-- Password -->
-        <div class="mt-4">
-            <x-input-label for="password" :value="__('Password')" />
-            <x-text-input wire:model="password" id="password" class="block mt-1 w-full" type="password" name="password" required autocomplete="new-password" />
+        <!-- Mot de passe -->
+        <div>
+            <x-input-label for="password" value="Nouveau mot de passe" />
+            <x-text-input wire:model="password" id="password" class="block mt-1 w-full" type="password" name="password" placeholder="8 caractères minimum" required autocomplete="new-password" />
             <x-input-error :messages="$errors->get('password')" class="mt-2" />
         </div>
 
-        <!-- Confirm Password -->
-        <div class="mt-4">
-            <x-input-label for="password_confirmation" :value="__('Confirm Password')" />
+        <!-- Confirmation -->
+        <div>
+            <x-input-label for="password_confirmation" value="Confirmer le mot de passe" />
 
             <x-text-input wire:model="password_confirmation" id="password_confirmation" class="block mt-1 w-full"
                           type="password"
-                          name="password_confirmation" required autocomplete="new-password" />
+                          name="password_confirmation"
+                          placeholder="••••••••"
+                          required autocomplete="new-password" />
 
             <x-input-error :messages="$errors->get('password_confirmation')" class="mt-2" />
         </div>
 
-        <div class="flex items-center justify-end mt-4">
-            <x-primary-button>
-                {{ __('Reset Password') }}
-            </x-primary-button>
-        </div>
+        <x-primary-button class="w-full py-3">
+            <span wire:loading.remove wire:target="resetPassword">Réinitialiser le mot de passe</span>
+            <span wire:loading wire:target="resetPassword">Réinitialisation...</span>
+        </x-primary-button>
     </form>
 </div>
