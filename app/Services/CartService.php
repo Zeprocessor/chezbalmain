@@ -3,8 +3,10 @@
 namespace App\Services;
 
 use App\Models\CartItem;
+use App\Models\Coupon;
 use App\Models\Product;
 use App\Models\ProductVariant;
+use App\Models\Setting;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Session;
 
@@ -189,6 +191,10 @@ class CartService
         $total = 0;
 
         foreach ($items as $item) {
+            if (!$item->product) {
+                continue;
+            }
+
             $total += $item->product->price * $item->quantity;
         }
 
@@ -213,13 +219,143 @@ class CartService
     }
 
     /**
+     * Shipping cost for a given subtotal.
+     *
+     * Free above the `free_shipping_threshold` setting (0 disables the rule).
+     */
+    public function getShippingCost(?float $subtotal = null): float
+    {
+        $subtotal = $subtotal ?? $this->getCartTotal();
+
+        if ($subtotal <= 0) {
+            return 0.0;
+        }
+
+        $threshold = (float) Setting::get('free_shipping_threshold', 0);
+
+        if ($threshold > 0 && $subtotal >= $threshold) {
+            return 0.0;
+        }
+
+        return (float) Setting::get('standard_shipping_cost', 0);
+    }
+
+    /**
+     * Apply a coupon code to the current cart.
+     *
+     * @return array{success: bool, message: string}
+     */
+    public function applyCoupon(string $code): array
+    {
+        $code = strtoupper(trim($code));
+
+        if ($code === '') {
+            return ['success' => false, 'message' => 'Veuillez saisir un code promo.'];
+        }
+
+        $coupon = Coupon::whereRaw('UPPER(code) = ?', [$code])->first();
+
+        if (!$coupon) {
+            return ['success' => false, 'message' => 'Ce code promo est introuvable.'];
+        }
+
+        $subtotal = $this->getCartTotal();
+
+        if ($subtotal <= 0) {
+            return ['success' => false, 'message' => 'Votre panier est vide.'];
+        }
+
+        if (!$coupon->isValid($subtotal)) {
+            if ($coupon->min_order_value && $subtotal < $coupon->min_order_value) {
+                return [
+                    'success' => false,
+                    'message' => 'Ce code promo requiert un minimum de ' . formatPrice($coupon->min_order_value) . '.',
+                ];
+            }
+
+            return ['success' => false, 'message' => "Ce code promo n'est plus valable."];
+        }
+
+        Session::put('coupon_code', $coupon->code);
+
+        return [
+            'success' => true,
+            'message' => 'Code promo « ' . $coupon->code . ' » appliqué : -' . formatPrice($coupon->getDiscountAmount($subtotal)) . '.',
+        ];
+    }
+
+    /**
+     * Remove the coupon currently applied to the cart
+     */
+    public function removeCoupon(): void
+    {
+        Session::forget('coupon_code');
+    }
+
+    /**
+     * Coupon currently applied to the cart, if it is still valid
+     */
+    public function getAppliedCoupon(?float $subtotal = null): ?Coupon
+    {
+        $code = Session::get('coupon_code');
+
+        if (!$code) {
+            return null;
+        }
+
+        $coupon = Coupon::whereRaw('UPPER(code) = ?', [strtoupper($code)])->first();
+        $subtotal = $subtotal ?? $this->getCartTotal();
+
+        // Drop silently a coupon that expired or no longer matches the cart
+        if (!$coupon || !$coupon->isValid($subtotal)) {
+            $this->removeCoupon();
+
+            return null;
+        }
+
+        return $coupon;
+    }
+
+    /**
+     * Full pricing breakdown of the cart.
+     *
+     * Single source of truth shared by the cart page, the checkout and OrderService.
+     *
+     * @return array{subtotal: float, discount: float, coupon: ?Coupon, shipping: float, total: float}
+     */
+    public function getSummary(): array
+    {
+        $subtotal = $this->getCartTotal();
+        $coupon = $this->getAppliedCoupon($subtotal);
+        $discount = $coupon ? round((float) $coupon->getDiscountAmount($subtotal), 2) : 0.0;
+        $shipping = $this->getShippingCost($subtotal);
+        $total = (float) max(0, round($subtotal - $discount + $shipping, 2));
+
+        return [
+            'subtotal' => $subtotal,
+            'discount' => $discount,
+            'coupon' => $coupon,
+            'shipping' => $shipping,
+            'total' => $total,
+        ];
+    }
+
+    /**
      * Merge guest cart with user cart after login
      */
     public function mergeCarts(string $guestSessionId, int $userId): bool
     {
-        $guestItems = CartItem::where('session_id', $guestSessionId)->get();
+        $guestItems = CartItem::with(['product', 'variant'])
+            ->where('session_id', $guestSessionId)
+            ->get();
 
         foreach ($guestItems as $guestItem) {
+            // Skip (and drop) items whose product or variant disappeared meanwhile
+            if (!$guestItem->product || ($guestItem->product_variant_id && !$guestItem->variant)) {
+                $guestItem->delete();
+                continue;
+            }
+
             // Check if user already has this item
             $userItem = CartItem::where('user_id', $userId)
                 ->where('product_id', $guestItem->product_id)
@@ -241,15 +377,45 @@ class CartService
 
                 $guestItem->delete();
             } else {
-                // Transfer guest item to user
+                // Transfer guest item to user, capped to what is actually in stock
+                $stockAvailable = $guestItem->product_variant_id
+                    ? $guestItem->variant->quantity
+                    : $guestItem->product->quantity;
+
+                if ($stockAvailable < 1) {
+                    $guestItem->delete();
+                    continue;
+                }
+
                 $guestItem->update([
                     'user_id' => $userId,
                     'session_id' => null,
+                    'quantity' => min($guestItem->quantity, $stockAvailable),
                 ]);
             }
         }
 
         return true;
+    }
+
+    /**
+     * Merge the cart built while browsing as a guest into the freshly logged-in user's cart.
+     *
+     * Called right after authentication: the session payload (and therefore
+     * `cart_session_id`) survives session regeneration, only the session ID changes.
+     */
+    public function mergeGuestCartOnLogin(int $userId): void
+    {
+        $guestSessionId = Session::get('cart_session_id');
+
+        if (!$guestSessionId) {
+            return;
+        }
+
+        $this->mergeCarts($guestSessionId, $userId);
+
+        // The guest identifier is consumed: a new one will be issued if the user logs out
+        Session::forget('cart_session_id');
     }
 
     /**
@@ -280,9 +446,16 @@ class CartService
         $errors = [];
 
         foreach ($items as $item) {
-            // Check if product is still active
+            // Check if product is still available (may have been deleted or deactivated)
             if (!$item->product || !$item->product->is_active) {
-                $errors[] = "Le produit {$item->product->name} n'est plus disponible.";
+                $errors[] = "Un produit de votre panier n'est plus disponible et a été retiré.";
+                $item->delete();
+                continue;
+            }
+
+            // The variant may have been removed while the product remains
+            if ($item->product_variant_id && !$item->variant) {
+                $errors[] = "Une déclinaison de {$item->product->name} n'est plus disponible et a été retirée.";
                 $item->delete();
                 continue;
             }

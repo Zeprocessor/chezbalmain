@@ -111,11 +111,12 @@ if (!function_exists('truncateText')) {
      */
     function truncateText($text, $length = 100, $suffix = '...')
     {
-        if (strlen($text) <= $length) {
+        // mb_* required: cutting French accents mid-byte produces broken characters
+        if (mb_strlen((string) $text) <= $length) {
             return $text;
         }
 
-        return substr($text, 0, $length) . $suffix;
+        return mb_substr((string) $text, 0, $length) . $suffix;
     }
 }
 

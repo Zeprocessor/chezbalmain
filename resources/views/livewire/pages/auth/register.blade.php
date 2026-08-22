@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\User;
+use App\Services\CartService;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -31,6 +32,9 @@ new #[Layout('layouts.guest')] class extends Component
         event(new Registered($user = User::create($validated)));
 
         Auth::login($user);
+
+        // Keep the cart built while browsing as a guest
+        app(CartService::class)->mergeGuestCartOnLogin($user->id);
 
         $this->redirect(route('dashboard', absolute: false), navigate: true);
     }

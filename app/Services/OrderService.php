@@ -6,15 +6,19 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\ShippingAddress;
 use App\Models\CartItem;
+use App\Models\Coupon;
 use App\Models\Product;
+use App\Models\ProductVariant;
 use App\Mail\OrderConfirmation;
 use App\Mail\OrderStatusChanged;
 use App\Mail\LowStockAlert;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use App\Models\Setting;
-use Barryvdh\DomPDF\Facade\Pdf;
+use App\Services\CartService;
 
 class OrderService
 {
@@ -38,7 +42,11 @@ class OrderService
             // Validate stock availability
             foreach ($cartItems as $item) {
                 if (!$item->product || !$item->product->is_active) {
-                    throw new \Exception("Le produit {$item->product->name} n'est plus disponible.");
+                    throw new \Exception("Un produit de votre panier n'est plus disponible.");
+                }
+
+                if ($item->product_variant_id && !$item->variant) {
+                    throw new \Exception("Une déclinaison de {$item->product->name} n'est plus disponible.");
                 }
 
                 $stockAvailable = $item->product_variant_id
@@ -55,10 +63,20 @@ class OrderService
             foreach ($cartItems as $item) {
                 $subtotal += $item->product->price * $item->quantity;
             }
+            $subtotal = round($subtotal, 2);
+
+            $minOrderAmount = (float) Setting::get('min_order_amount', 0);
+            if ($minOrderAmount > 0 && $subtotal < $minOrderAmount) {
+                throw new \Exception('Le montant minimum de commande est de ' . formatPrice($minOrderAmount) . '.');
+            }
+
+            // Coupon and shipping come from the cart of the current session
+            $coupon = $this->resolveCoupon($userId, $subtotal);
+            $discount = $coupon ? round((float) $coupon->getDiscountAmount($subtotal), 2) : 0.0;
 
             $tax = 0; // Can be calculated based on business rules
             $shippingCost = $this->calculateShippingCost($subtotal);
-            $total = $subtotal + $tax + $shippingCost;
+            $total = (float) max(0, round($subtotal - $discount + $tax + $shippingCost, 2));
 
             // Generate unique order number
             $orderNumber = $this->generateOrderNumber();
@@ -66,9 +84,12 @@ class OrderService
             // Create order
             $order = Order::create([
                 'user_id' => $userId,
+                'coupon_id' => $coupon?->id,
+                'coupon_code' => $coupon?->code,
                 'order_number' => $orderNumber,
                 'status' => 'pending',
                 'subtotal' => $subtotal,
+                'discount' => $discount,
                 'tax' => $tax,
                 'shipping_cost' => $shippingCost,
                 'total' => $total,
@@ -101,18 +122,37 @@ class OrderService
                     'total' => $item->product->price * $item->quantity,
                 ]);
 
-                // Decrease stock
+                // Decrease stock, guarding against a concurrent order emptying it first.
+                // (No-op lock on SQLite, effective once the project runs on MySQL.)
                 if ($item->product_variant_id) {
-                    $item->variant->decrement('quantity', $item->quantity);
+                    $affected = ProductVariant::where('id', $item->product_variant_id)
+                        ->where('quantity', '>=', $item->quantity)
+                        ->decrement('quantity', $item->quantity);
                 } else {
-                    $item->product->decrement('quantity', $item->quantity);
+                    $affected = Product::where('id', $item->product_id)
+                        ->where('quantity', '>=', $item->quantity)
+                        ->decrement('quantity', $item->quantity);
                 }
+
+                if ($affected === 0) {
+                    throw new \Exception("Stock insuffisant pour {$item->product->name}.");
+                }
+            }
+
+            // Consume the coupon
+            if ($coupon) {
+                $coupon->increment('used_count');
             }
 
             // Clear cart
             CartItem::where('user_id', $userId)->delete();
 
             DB::commit();
+
+            // The coupon has been consumed by this order
+            if ($coupon) {
+                app(CartService::class)->removeCoupon();
+            }
 
             $order->load(['items.product', 'shippingAddress', 'user']);
 
@@ -180,7 +220,7 @@ class OrderService
         try {
             DB::beginTransaction();
 
-            $order = Order::with('items')->find($orderId);
+            $order = Order::with('items.product', 'items.variant')->find($orderId);
 
             if (!$order) {
                 throw new \Exception('Commande introuvable.');
@@ -191,13 +231,20 @@ class OrderService
                 throw new \Exception('Cette commande ne peut plus être annulée.');
             }
 
-            // Restore stock
+            // Restore stock (products or variants deleted meanwhile are simply skipped)
             foreach ($order->items as $item) {
                 if ($item->product_variant_id) {
-                    $item->variant->increment('quantity', $item->quantity);
+                    $item->variant?->increment('quantity', $item->quantity);
                 } else {
-                    $item->product->increment('quantity', $item->quantity);
+                    $item->product?->increment('quantity', $item->quantity);
                 }
+            }
+
+            // Give the coupon use back
+            if ($order->coupon_id) {
+                Coupon::where('id', $order->coupon_id)
+                    ->where('used_count', '>', 0)
+                    ->decrement('used_count');
             }
 
             // Update order status
@@ -243,44 +290,34 @@ class OrderService
     }
 
     /**
-     * Generate invoice PDF
-     */
-    public function generateInvoicePdf(int $orderId): string
-    {
-        $order = Order::with(['user', 'items.product', 'items.variant', 'shippingAddress'])
-            ->findOrFail($orderId);
-
-        $pdf = Pdf::loadView('pdfs.invoice', compact('order'));
-
-        $fileName = "facture-{$order->order_number}.pdf";
-        $path = storage_path("app/public/invoices/{$fileName}");
-
-        // Ensure directory exists
-        if (!file_exists(dirname($path))) {
-            mkdir(dirname($path), 0755, true);
-        }
-
-        $pdf->save($path);
-
-        return $fileName;
-    }
-
-    /**
-     * Check for low stock products and send alert to admin
+     * Check for low stock products and send alert to admin.
+     *
+     * Throttled to one alert per day: the previous version mailed the whole
+     * low-stock list on every single order.
      */
     protected function checkLowStockAlert(): void
     {
+        if (Cache::has('low_stock_alert_sent')) {
+            return;
+        }
+
+        $threshold = (int) Setting::get('low_stock_threshold', 5);
+
         $lowStockProducts = Product::where('is_active', true)
-            ->where('quantity', '<=', 5)
+            ->where('quantity', '<=', $threshold)
             ->get();
 
-        if ($lowStockProducts->isNotEmpty()) {
-            try {
-                $adminEmail = config('mail.from.address', 'admin@chezbalmain.com');
-                Mail::to($adminEmail)->send(new LowStockAlert($lowStockProducts));
-            } catch (\Exception $e) {
-                \Log::warning('Failed to send low stock alert: ' . $e->getMessage());
-            }
+        if ($lowStockProducts->isEmpty()) {
+            return;
+        }
+
+        try {
+            $adminEmail = Setting::get('admin_email') ?: config('mail.from.address');
+
+            Mail::to($adminEmail)->send(new LowStockAlert($lowStockProducts));
+            Cache::put('low_stock_alert_sent', true, now()->addDay());
+        } catch (\Exception $e) {
+            \Log::warning('Failed to send low stock alert: ' . $e->getMessage());
         }
     }
 
@@ -289,21 +326,39 @@ class OrderService
      */
     protected function generateOrderNumber(): string
     {
+        $prefix = strtoupper((string) Setting::get('order_prefix', 'ORD'));
+
         do {
-            $orderNumber = 'ORD-' . date('Ymd') . '-' . strtoupper(Str::random(6));
+            $orderNumber = $prefix . '-' . date('Ymd') . '-' . strtoupper(Str::random(6));
         } while (Order::where('order_number', $orderNumber)->exists());
 
         return $orderNumber;
     }
 
     /**
-     * Calculate shipping cost based on order total
+     * Calculate shipping cost based on order total.
+     *
+     * Delegated to CartService so the cart, the checkout and the order
+     * always agree on the amount charged.
      */
     protected function calculateShippingCost(float $subtotal): float
     {
-        $standardCost = (float) Setting::get('standard_shipping_cost', 30);
+        return app(CartService::class)->getShippingCost($subtotal);
+    }
 
-        return $standardCost;
+    /**
+     * Coupon applied to the cart being ordered.
+     *
+     * The code lives in the session, so it is only honoured when the order is
+     * placed by the user browsing (never from a queued job or an admin action).
+     */
+    protected function resolveCoupon(int $userId, float $subtotal): ?Coupon
+    {
+        if (Auth::id() !== $userId) {
+            return null;
+        }
+
+        return app(CartService::class)->getAppliedCoupon($subtotal);
     }
 
     /**

@@ -108,6 +108,13 @@
                                 <span>{{ formatPrice($cartTotal) }}</span>
                             </div>
 
+                            @if($discount > 0)
+                                <div class="flex justify-between text-green-600 font-medium">
+                                    <span>Remise ({{ $appliedCouponCode }})</span>
+                                    <span>-{{ formatPrice($discount) }}</span>
+                                </div>
+                            @endif
+
                             <div class="flex justify-between text-gray-600">
                                 <span>Livraison</span>
                                 <span>
@@ -119,11 +126,35 @@
                                 </span>
                             </div>
 
-                            @if($cartTotal < 500 && $cartTotal > 0)
+                            @if($freeShippingThreshold > 0 && $cartTotal > 0 && $cartTotal < $freeShippingThreshold)
                                 <p class="text-sm text-orange-600 bg-orange-50 p-3 rounded">
-                                    Ajoutez {{ formatPrice(500 - $cartTotal) }} pour la livraison gratuite
+                                    Ajoutez {{ formatPrice($freeShippingThreshold - $cartTotal) }} pour la livraison gratuite
                                 </p>
                             @endif
+
+                            <!-- Coupon -->
+                            <div class="border-t pt-3">
+                                @if($appliedCouponCode)
+                                    <div class="flex items-center justify-between bg-green-50 border border-green-200 rounded px-3 py-2">
+                                        <span class="text-sm font-semibold text-green-800">Code {{ $appliedCouponCode }}</span>
+                                        <button type="button" wire:click="removeCoupon" class="text-sm text-red-600 hover:text-red-700 font-medium">
+                                            Retirer
+                                        </button>
+                                    </div>
+                                @else
+                                    <form wire:submit="applyCoupon" class="flex gap-2">
+                                        <input
+                                            type="text"
+                                            wire:model="couponCode"
+                                            placeholder="Code promo"
+                                            class="flex-1 min-w-0 border-gray-300 rounded-lg text-sm focus:border-gray-900 focus:ring-gray-900 uppercase"
+                                        >
+                                        <button type="submit" class="px-4 py-2 bg-gray-100 text-gray-900 rounded-lg text-sm font-semibold hover:bg-gray-200 transition">
+                                            Appliquer
+                                        </button>
+                                    </form>
+                                @endif
+                            </div>
 
                             <div class="border-t pt-3">
                                 <div class="flex justify-between text-lg font-bold text-gray-900">

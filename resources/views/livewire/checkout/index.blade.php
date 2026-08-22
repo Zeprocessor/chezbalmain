@@ -157,6 +157,13 @@
                                 <span>{{ formatPrice($cartTotal) }}</span>
                             </div>
 
+                            @if($discount > 0)
+                                <div class="flex justify-between text-green-600 font-medium">
+                                    <span>Remise ({{ $appliedCouponCode }})</span>
+                                    <span>-{{ formatPrice($discount) }}</span>
+                                </div>
+                            @endif
+
                             <div class="flex justify-between text-gray-600">
                                 <span>Livraison</span>
                                 <span>

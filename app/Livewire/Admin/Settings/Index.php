@@ -16,6 +16,11 @@ class Index extends Component
     // Livraison
     public $standard_shipping_cost = 30;
     public $express_shipping_cost = 60;
+    public $free_shipping_threshold = 0;
+
+    // Stock
+    public $low_stock_threshold = 5;
+    public $admin_email = '';
 
     // TVA
     public $tax_rate = 20;
@@ -35,6 +40,9 @@ class Index extends Component
         'site_address' => 'nullable|string|max:500',
         'standard_shipping_cost' => 'required|numeric|min:0',
         'express_shipping_cost' => 'required|numeric|min:0',
+        'free_shipping_threshold' => 'required|numeric|min:0',
+        'low_stock_threshold' => 'required|integer|min:0',
+        'admin_email' => 'nullable|email|max:255',
         'tax_rate' => 'required|numeric|min:0|max:100',
         'tax_enabled' => 'boolean',
         'min_order_amount' => 'required|numeric|min:0',
@@ -52,6 +60,10 @@ class Index extends Component
 
         $this->standard_shipping_cost = Setting::get('standard_shipping_cost', $this->standard_shipping_cost);
         $this->express_shipping_cost = Setting::get('express_shipping_cost', $this->express_shipping_cost);
+        $this->free_shipping_threshold = Setting::get('free_shipping_threshold', $this->free_shipping_threshold);
+
+        $this->low_stock_threshold = Setting::get('low_stock_threshold', $this->low_stock_threshold);
+        $this->admin_email = Setting::get('admin_email', '');
 
         $this->tax_rate = Setting::get('tax_rate', $this->tax_rate);
         $this->tax_enabled = (bool) Setting::get('tax_enabled', $this->tax_enabled);
@@ -85,14 +97,31 @@ class Index extends Component
         $this->validate([
             'standard_shipping_cost' => 'required|numeric|min:0',
             'express_shipping_cost' => 'required|numeric|min:0',
+            'free_shipping_threshold' => 'required|numeric|min:0',
         ]);
 
         Setting::setMany([
             'standard_shipping_cost' => $this->standard_shipping_cost,
             'express_shipping_cost' => $this->express_shipping_cost,
+            'free_shipping_threshold' => $this->free_shipping_threshold,
         ]);
 
         session()->flash('success', 'Paramètres de livraison sauvegardés.');
+    }
+
+    public function saveStock()
+    {
+        $this->validate([
+            'low_stock_threshold' => 'required|integer|min:0',
+            'admin_email' => 'nullable|email|max:255',
+        ]);
+
+        Setting::setMany([
+            'low_stock_threshold' => $this->low_stock_threshold,
+            'admin_email' => $this->admin_email,
+        ]);
+
+        session()->flash('success', 'Paramètres de stock sauvegardés.');
     }
 
     public function saveTax()

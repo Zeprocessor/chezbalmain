@@ -103,6 +103,14 @@
                                         {{ number_format($order->subtotal, 0, ',', ' ') }} FCFA
                                     </td>
                                 </tr>
+                                @if($order->discount > 0)
+                                    <tr>
+                                        <td style="padding: 8px 10px; font-size: 14px; color: #27ae60;">Remise{{ $order->coupon_code ? ' (' . $order->coupon_code . ')' : '' }}</td>
+                                        <td style="padding: 8px 10px; font-size: 14px; color: #27ae60; text-align: right;">
+                                            - {{ number_format($order->discount, 0, ',', ' ') }} FCFA
+                                        </td>
+                                    </tr>
+                                @endif
                                 <tr>
                                     <td style="padding: 8px 10px; font-size: 14px; color: #666666;">Livraison</td>
                                     <td style="padding: 8px 10px; font-size: 14px; color: #666666; text-align: right;">
@@ -146,7 +154,7 @@
                                         <p style="margin: 0 0 3px 0; font-size: 14px; color: #666666;">{{ $order->shippingAddress->address_line2 }}</p>
                                         @endif
                                         <p style="margin: 0 0 3px 0; font-size: 14px; color: #666666;">
-                                            {{ $order->shippingAddress->postal_code }} {{ $order->shippingAddress->city }}
+                                            {{ trim($order->shippingAddress->postal_code . ' ' . $order->shippingAddress->city) }}
                                         </p>
                                         @if($order->shippingAddress->state)
                                         <p style="margin: 0 0 3px 0; font-size: 14px; color: #666666;">{{ $order->shippingAddress->state }}</p>

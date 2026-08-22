@@ -8,9 +8,12 @@ class Order extends Model
 {
     protected $fillable = [
         'user_id',
+        'coupon_id',
+        'coupon_code',
         'order_number',
         'status',
         'subtotal',
+        'discount',
         'tax',
         'shipping_cost',
         'total',
@@ -21,6 +24,7 @@ class Order extends Model
 
     protected $casts = [
         'subtotal' => 'decimal:2',
+        'discount' => 'decimal:2',
         'tax' => 'decimal:2',
         'shipping_cost' => 'decimal:2',
         'total' => 'decimal:2',
@@ -40,6 +44,11 @@ class Order extends Model
     public function shippingAddress()
     {
         return $this->hasOne(ShippingAddress::class);
+    }
+
+    public function coupon()
+    {
+        return $this->belongsTo(Coupon::class);
     }
 
     // Scopes

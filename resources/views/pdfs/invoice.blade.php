@@ -401,6 +401,12 @@
                         <td class="summary-label">Sous-total</td>
                         <td class="summary-value">{{ number_format($order->subtotal, 0, ',', ' ') }} FCFA</td>
                     </tr>
+                    @if($order->discount > 0)
+                        <tr>
+                            <td class="summary-label">Remise{{ $order->coupon_code ? ' (' . $order->coupon_code . ')' : '' }}</td>
+                            <td class="summary-value">- {{ number_format($order->discount, 0, ',', ' ') }} FCFA</td>
+                        </tr>
+                    @endif
                     <tr>
                         <td class="summary-label">Livraison</td>
                         <td class="summary-value">

@@ -58,6 +58,12 @@
                     <span>Sous-total</span>
                     <span>{{ formatPrice($order->subtotal) }}</span>
                 </div>
+                @if($order->discount > 0)
+                    <div class="flex justify-between text-green-600 font-medium">
+                        <span>Remise{{ $order->coupon_code ? ' (' . $order->coupon_code . ')' : '' }}</span>
+                        <span>-{{ formatPrice($order->discount) }}</span>
+                    </div>
+                @endif
                 <div class="flex justify-between text-gray-600">
                     <span>Livraison</span>
                     <span>

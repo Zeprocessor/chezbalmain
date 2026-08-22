@@ -54,17 +54,22 @@ class AuthenticationTest extends TestCase
         $this->assertGuest();
     }
 
-    public function test_navigation_menu_can_be_rendered(): void
+    public function test_the_dashboard_sends_customers_to_the_shop(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->create(['is_admin' => false]);
 
         $this->actingAs($user);
 
-        $response = $this->get('/dashboard');
+        $this->get('/dashboard')->assertRedirect(route('home'));
+    }
 
-        $response
-            ->assertOk()
-            ->assertSeeVolt('layout.navigation');
+    public function test_the_dashboard_sends_admins_to_the_admin_panel(): void
+    {
+        $admin = User::factory()->create(['is_admin' => true]);
+
+        $this->actingAs($admin);
+
+        $this->get('/dashboard')->assertRedirect(route('admin.dashboard'));
     }
 
     public function test_users_can_logout(): void

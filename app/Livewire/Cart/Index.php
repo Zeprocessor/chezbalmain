@@ -11,7 +11,12 @@ class Index extends Component
     public $cartItems = [];
     public $cartTotal = 0;
     public $shippingCost = 0;
+    public $discount = 0;
     public $total = 0;
+
+    public $couponCode = '';
+    public $appliedCouponCode = null;
+    public $freeShippingThreshold = 0;
 
     protected $listeners = ['cartUpdated' => 'loadCart'];
 
@@ -25,12 +30,36 @@ class Index extends Component
         $cartService = app(CartService::class);
 
         $this->cartItems = $cartService->getCartItems();
-        $this->cartTotal = $cartService->getCartTotal();
 
-        // Calculate shipping from settings
-        $this->shippingCost = (float) Setting::get('standard_shipping_cost', 30);
+        $summary = $cartService->getSummary();
 
-        $this->total = $this->cartTotal + $this->shippingCost;
+        $this->cartTotal = $summary['subtotal'];
+        $this->discount = $summary['discount'];
+        $this->shippingCost = $summary['shipping'];
+        $this->total = $summary['total'];
+        $this->appliedCouponCode = $summary['coupon']?->code;
+
+        $this->freeShippingThreshold = (float) Setting::get('free_shipping_threshold', 0);
+    }
+
+    public function applyCoupon()
+    {
+        $result = app(CartService::class)->applyCoupon($this->couponCode);
+
+        if ($result['success']) {
+            $this->couponCode = '';
+        }
+
+        $this->loadCart();
+        $this->dispatch('notify', $result['message']);
+    }
+
+    public function removeCoupon()
+    {
+        app(CartService::class)->removeCoupon();
+
+        $this->loadCart();
+        $this->dispatch('notify', 'Code promo retiré');
     }
 
     public function updateQuantity($cartItemId, $quantity)

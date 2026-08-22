@@ -61,7 +61,7 @@
                         @if($order->shippingAddress->address_line2)
                             <p>{{ $order->shippingAddress->address_line2 }}</p>
                         @endif
-                        <p>{{ $order->shippingAddress->postal_code }} {{ $order->shippingAddress->city }}</p>
+                        <p>{{ trim($order->shippingAddress->postal_code . ' ' . $order->shippingAddress->city) }}</p>
                         <p>{{ $order->shippingAddress->country }}</p>
                         <p class="mt-2">Tél: {{ $order->shippingAddress->phone }}</p>
                     </div>
@@ -113,6 +113,12 @@
                     <span>Sous-total</span>
                     <span>{{ formatPrice($order->subtotal) }}</span>
                 </div>
+                @if($order->discount > 0)
+                    <div class="flex justify-between text-green-600 font-medium">
+                        <span>Remise{{ $order->coupon_code ? ' (' . $order->coupon_code . ')' : '' }}</span>
+                        <span>-{{ formatPrice($order->discount) }}</span>
+                    </div>
+                @endif
                 <div class="flex justify-between text-gray-600">
                     <span>Livraison</span>
                     <span>{{ $order->shipping_cost > 0 ? formatPrice($order->shipping_cost) : 'Gratuite' }}</span>

@@ -90,12 +90,28 @@ class Product extends Model
     // Accessors
     public function getAverageRatingAttribute()
     {
+        // Prefer withAvg('reviews', 'rating') when the query provided it
+        if (array_key_exists('reviews_avg_rating', $this->attributes)) {
+            return (float) $this->attributes['reviews_avg_rating'];
+        }
+
+        // Then the eager-loaded relation, so product grids don't fire one query per card
+        if ($this->relationLoaded('reviews')) {
+            return (float) $this->reviews->where('is_approved', true)->avg('rating');
+        }
+
         return $this->reviews()->where('is_approved', true)->avg('rating') ?? 0;
     }
 
     public function getPrimaryImageAttribute()
     {
-        $image = $this->images()->where('is_primary', true)->first();
+        if ($this->relationLoaded('images')) {
+            $image = $this->images->firstWhere('is_primary', true) ?? $this->images->first();
+        } else {
+            $image = $this->images()->where('is_primary', true)->first()
+                ?? $this->images()->first();
+        }
+
         return $image ? $image->image_path : null;
     }
 

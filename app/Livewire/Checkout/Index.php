@@ -12,7 +12,9 @@ class Index extends Component
     public $cartItems = [];
     public $cartTotal = 0;
     public $shippingCost = 0;
+    public $discount = 0;
     public $total = 0;
+    public $appliedCouponCode = null;
 
     // Shipping form fields
     public $full_name = '';
@@ -39,16 +41,20 @@ class Index extends Component
         $cartService = app(CartService::class);
 
         $this->cartItems = $cartService->getCartItems();
-        $this->cartTotal = $cartService->getCartTotal();
 
         // Redirect if cart is empty
         if ($this->cartItems->isEmpty()) {
             return redirect()->route('cart.index');
         }
 
-        // Calculate shipping from settings
-        $this->shippingCost = (float) Setting::get('standard_shipping_cost', 30);
-        $this->total = $this->cartTotal + $this->shippingCost;
+        // Same breakdown as the cart page and the order itself
+        $summary = $cartService->getSummary();
+
+        $this->cartTotal = $summary['subtotal'];
+        $this->discount = $summary['discount'];
+        $this->shippingCost = $summary['shipping'];
+        $this->total = $summary['total'];
+        $this->appliedCouponCode = $summary['coupon']?->code;
 
         // Pre-fill user info
         $user = auth()->user();

@@ -37,12 +37,12 @@
                         @foreach ($order->items as $item)
                             <div class="flex items-start space-x-4 pb-4 border-b border-gray-200 last:border-0">
                                 <img
-                                    src="{{ $item->product->image_url ?? asset('images/placeholder-product.png') }}"
-                                    alt="{{ $item->product->name }}"
+                                    src="{{ productImage($item->product?->primary_image) }}"
+                                    alt="{{ $item->product->name ?? '' }}"
                                     class="w-20 h-20 object-cover rounded"
                                 >
                                 <div class="flex-1">
-                                    <h3 class="font-semibold text-gray-900">{{ $item->product->name }}</h3>
+                                    <h3 class="font-semibold text-gray-900">{{ $item->product->name ?? 'Produit supprimé' }}</h3>
                                     @if ($item->variant)
                                         <p class="text-sm text-gray-600">
                                             Variante: {{ $item->variant->size }} - {{ $item->variant->color }}
@@ -76,7 +76,7 @@
                                 <p>{{ $order->shippingAddress->address_line2 }}</p>
                             @endif
                             <p>
-                                {{ $order->shippingAddress->postal_code }} {{ $order->shippingAddress->city }}
+                                {{ trim($order->shippingAddress->postal_code . ' ' . $order->shippingAddress->city) }}
                             </p>
                             @if ($order->shippingAddress->state)
                                 <p>{{ $order->shippingAddress->state }}</p>
@@ -146,6 +146,12 @@
                             <span>Sous-total</span>
                             <span>{!! formatPrice($order->subtotal) !!}</span>
                         </div>
+                        @if ($order->discount > 0)
+                            <div class="flex justify-between text-green-600 font-medium">
+                                <span>Remise{{ $order->coupon_code ? ' (' . $order->coupon_code . ')' : '' }}</span>
+                                <span>-{!! formatPrice($order->discount) !!}</span>
+                            </div>
+                        @endif
                         <div class="flex justify-between text-gray-700">
                             <span>Livraison</span>
                             <span>{!! formatPrice($order->shipping_cost) !!}</span>
