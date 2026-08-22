@@ -56,7 +56,7 @@
                 <div class="flex">
                     {!! renderStars($product->average_rating) !!}
                 </div>
-                <span class="text-sm text-gray-600">({{ $product->reviews()->where('is_approved', true)->count() }})</span>
+                <span class="text-sm text-gray-600">({{ $product->approved_reviews_count }})</span>
             </div>
         @endif
 

@@ -13,6 +13,22 @@ use Illuminate\Support\Facades\Session;
 class CartService
 {
     /**
+     * Cart count memoised for the current request.
+     *
+     * The service is a singleton and the counter is read by every layout, so
+     * without this the same COUNT query ran on each rendered view.
+     */
+    protected ?int $cachedCount = null;
+
+    /**
+     * Forget the memoised counter after a change to the cart
+     */
+    protected function forgetCachedCount(): void
+    {
+        $this->cachedCount = null;
+    }
+
+    /**
      * Get the current session ID for guest cart
      */
     protected function getSessionId(): string
@@ -96,6 +112,8 @@ class CartService
             ]);
         }
 
+        $this->forgetCachedCount();
+
         return true;
     }
 
@@ -125,6 +143,8 @@ class CartService
 
         $cartItem->update(['quantity' => $quantity]);
 
+        $this->forgetCachedCount();
+
         return true;
     }
 
@@ -140,6 +160,8 @@ class CartService
         }
 
         $cartItem->delete();
+
+        $this->forgetCachedCount();
 
         return true;
     }
@@ -159,6 +181,8 @@ class CartService
                 $query->where('session_id', $sessionId);
             }
         })->delete();
+
+        $this->forgetCachedCount();
 
         return true;
     }
@@ -206,10 +230,14 @@ class CartService
      */
     public function getCartCount(): int
     {
+        if ($this->cachedCount !== null) {
+            return $this->cachedCount;
+        }
+
         $userId = Auth::id();
         $sessionId = $userId ? null : $this->getSessionId();
 
-        return CartItem::where(function ($query) use ($userId, $sessionId) {
+        return $this->cachedCount = (int) CartItem::where(function ($query) use ($userId, $sessionId) {
             if ($userId) {
                 $query->where('user_id', $userId);
             } else {
@@ -395,6 +423,8 @@ class CartService
             }
         }
 
+        $this->forgetCachedCount();
+
         return true;
     }
 
@@ -474,6 +504,10 @@ class CartService
                     $item->delete();
                 }
             }
+        }
+
+        if (!empty($errors)) {
+            $this->forgetCachedCount();
         }
 
         return $errors;

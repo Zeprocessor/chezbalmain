@@ -29,19 +29,16 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        // Share cart count with all views
-        View::composer('*', function ($view) {
-            if (auth()->check()) {
-                $cartService = app(CartService::class);
-                $wishlistService = app(WishlistService::class);
+        // Share the cart and wishlist counters with the views that display them.
+        // Never '*': that fired a query for every single view rendered — each
+        // partial, each product card, and even mails and the invoice PDF.
+        View::composer(['layouts.*', 'livewire.components.header'], function ($view) {
+            $view->with('cartCount', app(CartService::class)->getCartCount());
 
-                $view->with('cartCount', $cartService->getCartCount());
-                $view->with('wishlistCount', $wishlistService->getWishlistCount(auth()->id()));
-            } else {
-                $cartService = app(CartService::class);
-                $view->with('cartCount', $cartService->getCartCount());
-                $view->with('wishlistCount', 0);
-            }
+            $view->with(
+                'wishlistCount',
+                auth()->check() ? app(WishlistService::class)->getWishlistCount(auth()->id()) : 0
+            );
         });
 
         // Add custom validation rules if needed

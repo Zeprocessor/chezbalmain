@@ -159,7 +159,7 @@ class SearchService
      */
     public function getFeaturedProducts(int $limit = 8)
     {
-        return Product::with(['category', 'images'])
+        return Product::with(['category', 'images', 'reviews'])
             ->where('is_active', true)
             ->where('is_featured', true)
             ->inStock()
@@ -173,7 +173,7 @@ class SearchService
      */
     public function getNewArrivals(int $limit = 8)
     {
-        return Product::with(['category', 'images'])
+        return Product::with(['category', 'images', 'reviews'])
             ->where('is_active', true)
             ->where('is_new', true)
             ->inStock()
@@ -187,7 +187,7 @@ class SearchService
      */
     public function getOnSaleProducts(int $limit = 8)
     {
-        return Product::with(['category', 'images'])
+        return Product::with(['category', 'images', 'reviews'])
             ->where('is_active', true)
             ->whereNotNull('compare_price')
             ->whereColumn('compare_price', '>', 'price')
@@ -208,7 +208,7 @@ class SearchService
             return collect([]);
         }
 
-        return Product::with(['category', 'images'])
+        return Product::with(['category', 'images', 'reviews'])
             ->where('is_active', true)
             ->where('category_id', $product->category_id)
             ->where('id', '!=', $productId)

@@ -8,6 +8,24 @@ use App\Models\Product;
 class WishlistService
 {
     /**
+     * Wishlist product IDs memoised per user for the current request.
+     *
+     * Product grids ask "is this one in the wishlist?" for every card, which
+     * used to mean one query per card.
+     *
+     * @var array<int, array<int, int>>
+     */
+    protected array $cachedProductIds = [];
+
+    /**
+     * Forget the memoised IDs of a user after a change
+     */
+    protected function forgetCachedProductIds(int $userId): void
+    {
+        unset($this->cachedProductIds[$userId]);
+    }
+
+    /**
      * Add product to wishlist
      */
     public function addToWishlist(int $userId, int $productId): bool
@@ -36,6 +54,8 @@ class WishlistService
             'product_id' => $productId,
         ]);
 
+        $this->forgetCachedProductIds($userId);
+
         return true;
     }
 
@@ -47,6 +67,8 @@ class WishlistService
         $deleted = Wishlist::where('user_id', $userId)
             ->where('product_id', $productId)
             ->delete();
+
+        $this->forgetCachedProductIds($userId);
 
         return $deleted > 0;
     }
@@ -70,9 +92,7 @@ class WishlistService
      */
     public function isInWishlist(int $userId, int $productId): bool
     {
-        return Wishlist::where('user_id', $userId)
-            ->where('product_id', $productId)
-            ->exists();
+        return in_array($productId, $this->getUserWishlistProductIds($userId), true);
     }
 
     /**
@@ -93,7 +113,7 @@ class WishlistService
      */
     public function getWishlistCount(int $userId): int
     {
-        return Wishlist::where('user_id', $userId)->count();
+        return count($this->getUserWishlistProductIds($userId));
     }
 
     /**
@@ -103,6 +123,8 @@ class WishlistService
     {
         Wishlist::where('user_id', $userId)->delete();
 
+        $this->forgetCachedProductIds($userId);
+
         return true;
     }
 
@@ -111,8 +133,13 @@ class WishlistService
      */
     public function getUserWishlistProductIds(int $userId): array
     {
-        return Wishlist::where('user_id', $userId)
+        if (isset($this->cachedProductIds[$userId])) {
+            return $this->cachedProductIds[$userId];
+        }
+
+        return $this->cachedProductIds[$userId] = Wishlist::where('user_id', $userId)
             ->pluck('product_id')
-            ->toArray();
+            ->map(fn ($id) => (int) $id)
+            ->all();
     }
 }

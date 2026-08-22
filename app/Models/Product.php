@@ -103,6 +103,17 @@ class Product extends Model
         return $this->reviews()->where('is_approved', true)->avg('rating') ?? 0;
     }
 
+    public function getApprovedReviewsCountAttribute()
+    {
+        // Uses the eager-loaded relation when available: product grids render
+        // this for every card, and one COUNT per card is one query per card
+        if ($this->relationLoaded('reviews')) {
+            return $this->reviews->where('is_approved', true)->count();
+        }
+
+        return $this->reviews()->where('is_approved', true)->count();
+    }
+
     public function getPrimaryImageAttribute()
     {
         if ($this->relationLoaded('images')) {
