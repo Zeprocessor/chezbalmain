@@ -1,0 +1,114 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
+
+class Product extends Model
+{
+    use SoftDeletes;
+
+    protected $fillable = [
+        'category_id',
+        'name',
+        'slug',
+        'description',
+        'short_description',
+        'price',
+        'compare_price',
+        'cost_price',
+        'sku',
+        'barcode',
+        'quantity',
+        'is_active',
+        'is_featured',
+        'is_new',
+    ];
+
+    protected $casts = [
+        'price' => 'decimal:2',
+        'compare_price' => 'decimal:2',
+        'cost_price' => 'decimal:2',
+        'is_active' => 'boolean',
+        'is_featured' => 'boolean',
+        'is_new' => 'boolean',
+    ];
+
+    // Relations
+    public function category()
+    {
+        return $this->belongsTo(Category::class);
+    }
+
+    public function images()
+    {
+        return $this->hasMany(ProductImage::class)->orderBy('sort_order');
+    }
+
+    public function variants()
+    {
+        return $this->hasMany(ProductVariant::class);
+    }
+
+    public function reviews()
+    {
+        return $this->hasMany(Review::class);
+    }
+
+    public function wishlists()
+    {
+        return $this->hasMany(Wishlist::class);
+    }
+
+    public function orderItems()
+    {
+        return $this->hasMany(OrderItem::class);
+    }
+
+    // Scopes
+    public function scopeActive($query)
+    {
+        return $query->where('is_active', true);
+    }
+
+    public function scopeFeatured($query)
+    {
+        return $query->where('is_featured', true);
+    }
+
+    public function scopeNew($query)
+    {
+        return $query->where('is_new', true);
+    }
+
+    public function scopeInStock($query)
+    {
+        return $query->where('quantity', '>', 0);
+    }
+
+    // Accessors
+    public function getAverageRatingAttribute()
+    {
+        return $this->reviews()->where('is_approved', true)->avg('rating') ?? 0;
+    }
+
+    public function getPrimaryImageAttribute()
+    {
+        $image = $this->images()->where('is_primary', true)->first();
+        return $image ? $image->image_path : null;
+    }
+
+    public function getIsOnSaleAttribute()
+    {
+        return $this->compare_price && $this->compare_price > $this->price;
+    }
+
+    public function getDiscountPercentageAttribute()
+    {
+        if (!$this->is_on_sale) {
+            return 0;
+        }
+        return round((($this->compare_price - $this->price) / $this->compare_price) * 100);
+    }
+}

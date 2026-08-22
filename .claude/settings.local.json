@@ -1,0 +1,15 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(mysql:*)",
+      "Bash(composer dump-autoload:*)",
+      "Bash(php artisan:*)",
+      "Bash(findstr:*)",
+      "Bash(npm run build:*)",
+      "Bash(curl:*)",
+      "Bash(Select-String -Pattern \"error|exception|fatal\" -CaseSensitive:$false)",
+      "Bash(composer show:*)",
+      "Bash(composer require:*)"
+    ]
+  }
+}
