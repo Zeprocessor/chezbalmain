@@ -69,6 +69,9 @@ Le script `enable-php-extensions.ps1` automatise l'opération.
 - Catégories, commandes (suivi et changement de statut), utilisateurs
 - Modération des avis, gestion des coupons
 - Paramètres : informations du site, livraison, taxes, commandes, alertes de stock
+- Animations festives : neige, confettis, étoiles, cœurs ou couleurs nationales sur toute
+  la boutique, avec message de bandeau et période automatique (menu **Animations**
+  de l'admin, avec aperçu en direct ; rendu dans `resources/js/festive.js`)
 
 ### Emails
 

@@ -38,7 +38,7 @@ new #[Layout('layouts.guest')] class extends Component
 
 <div>
     <div class="mb-6">
-        <h1 class="font-montserrat text-2xl font-bold text-gray-900">Mot de passe oublié</h1>
+        <h1 class="font-display text-2xl font-medium text-gray-900">Mot de passe oublié</h1>
         <p class="mt-1 text-sm text-gray-500">
             Indiquez votre adresse email : nous vous enverrons un lien pour choisir un nouveau mot de passe.
         </p>

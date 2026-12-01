@@ -1,4 +1,4 @@
-<div class="bg-gray-50 min-h-screen py-12">
+<div class="bg-cream min-h-screen py-12">
     <div class="container mx-auto px-4 max-w-3xl">
         <!-- Success Message -->
         <div class="bg-white rounded-lg shadow-sm p-8 text-center mb-8">
@@ -7,7 +7,7 @@
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
                 </svg>
             </div>
-            <h1 class="text-3xl font-bold text-gray-900 mb-2 font-montserrat">Commande Confirmée !</h1>
+            <h1 class="text-3xl font-medium text-gray-900 mb-2 font-display">Commande Confirmée !</h1>
             <p class="text-gray-600 mb-2">Merci pour votre commande. Nous vous enverrons un email de confirmation.</p>
             <p class="text-lg font-semibold text-gray-900">Commande N° {{ $order->order_number }}</p>
         </div>

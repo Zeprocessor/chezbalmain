@@ -1,6 +1,6 @@
-<div class="bg-gray-50 min-h-screen py-8">
+<div class="bg-cream min-h-screen py-8">
     <div class="container mx-auto px-4">
-        <h1 class="text-3xl font-bold text-gray-900 mb-8 font-montserrat">Mes Commandes</h1>
+        <h1 class="text-3xl font-medium text-gray-900 mb-8 font-display">Mes Commandes</h1>
 
         <!-- Status Filter -->
         <div class="mb-6 flex flex-wrap gap-2">

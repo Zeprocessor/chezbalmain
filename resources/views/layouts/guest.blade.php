@@ -9,19 +9,19 @@
 
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.bunny.net">
-    <link href="https://fonts.bunny.net/css?family=inter:400,500,600,700|montserrat:500,600,700&display=swap" rel="stylesheet" />
+    <link href="https://fonts.bunny.net/css?family=inter:400,500,600,700|bodoni-moda:400,400i,500,500i,600,700&display=swap" rel="stylesheet" />
 
     <!-- Scripts -->
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="font-sans antialiased bg-gray-50 text-gray-900">
+<body class="font-sans antialiased bg-cream text-ink">
     <div class="min-h-screen flex flex-col">
 
         <!-- Bandeau -->
-        <div class="bg-gray-900 text-white py-2">
-            <div class="container mx-auto px-4 flex items-center justify-between text-sm">
+        <div class="bg-ink text-white py-2.5">
+            <div class="container mx-auto px-4 flex items-center justify-between text-[11px] uppercase tracking-label">
                 <span class="hidden sm:inline">Livraison partout en Côte d'Ivoire · Paiement à la livraison</span>
-                <a href="{{ route('shop.index') }}" class="ml-auto hover:text-accent transition">
+                <a href="{{ route('shop.index') }}" class="ml-auto hover:text-accent-light transition">
                     Retour à la boutique
                 </a>
             </div>
@@ -31,17 +31,17 @@
 
             <!-- Logo -->
             <a href="{{ route('home') }}" class="text-center mb-8" wire:navigate>
-                <span class="block font-montserrat text-3xl font-bold tracking-wide text-gray-900">
+                <span class="block font-display text-3xl font-semibold tracking-[0.22em] text-ink">
                     CHEZ BALMAIN
                 </span>
                 <span class="mt-2 block h-px w-16 mx-auto bg-accent"></span>
-                <span class="mt-2 block text-xs uppercase tracking-[0.2em] text-gray-500">
+                <span class="mt-2 block text-[10px] uppercase tracking-[0.4em] text-accent-dark">
                     Vêtements pour homme
                 </span>
             </a>
 
             <!-- Carte -->
-            <div class="w-full sm:max-w-md bg-white shadow-sm border border-gray-100 rounded-lg px-6 py-8 sm:px-8">
+            <div class="w-full sm:max-w-md bg-white shadow-lift ring-1 ring-ink/5 px-6 py-8 sm:px-8">
                 {{ $slot }}
             </div>
 

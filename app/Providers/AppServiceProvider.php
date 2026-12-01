@@ -5,6 +5,7 @@ namespace App\Providers;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Facades\View;
 use App\Services\CartService;
+use App\Services\FestiveService;
 use App\Services\WishlistService;
 
 class AppServiceProvider extends ServiceProvider
@@ -18,6 +19,9 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(CartService::class, function ($app) {
             return new CartService();
         });
+
+        // Une seule lecture des réglages festifs par requête (mise en page + en-tête)
+        $this->app->scoped(FestiveService::class);
 
         $this->app->singleton(WishlistService::class, function ($app) {
             return new WishlistService();

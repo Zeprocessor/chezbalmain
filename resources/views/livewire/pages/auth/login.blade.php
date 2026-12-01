@@ -26,7 +26,7 @@ new #[Layout('layouts.guest')] class extends Component
 
 <div>
     <div class="mb-6">
-        <h1 class="font-montserrat text-2xl font-bold text-gray-900">Connexion</h1>
+        <h1 class="font-display text-2xl font-medium text-gray-900">Connexion</h1>
         <p class="mt-1 text-sm text-gray-500">Accédez à vos commandes, vos favoris et votre panier.</p>
     </div>
 

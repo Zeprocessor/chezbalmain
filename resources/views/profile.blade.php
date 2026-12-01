@@ -1,6 +1,6 @@
 <x-app-layout>
     <x-slot name="header">
-        <h1 class="font-montserrat text-2xl font-bold text-gray-900">Mon profil</h1>
+        <h1 class="font-display text-2xl font-medium text-gray-900">Mon profil</h1>
         <p class="mt-1 text-sm text-gray-500">Gérez vos informations personnelles et la sécurité de votre compte.</p>
     </x-slot>
 

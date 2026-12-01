@@ -37,7 +37,7 @@ new #[Layout('layouts.guest')] class extends Component
 
 <div>
     <div class="mb-6">
-        <h1 class="font-montserrat text-2xl font-bold text-gray-900">Vérifiez votre email</h1>
+        <h1 class="font-display text-2xl font-medium text-gray-900">Vérifiez votre email</h1>
         <p class="mt-1 text-sm text-gray-500">
             Merci pour votre inscription ! Cliquez sur le lien que nous venons de vous envoyer par email
             pour activer votre compte. Si vous ne l'avez pas reçu, nous pouvons vous en renvoyer un.

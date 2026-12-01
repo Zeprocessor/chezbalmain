@@ -1,4 +1,4 @@
-<div class="bg-gray-50 min-h-screen py-8">
+<div class="bg-cream min-h-screen py-8">
     <div class="container mx-auto px-4 max-w-4xl">
         <!-- Back -->
         <a href="{{ route('orders.index') }}" class="inline-flex items-center text-gray-600 hover:text-gray-900 mb-6">
@@ -10,7 +10,7 @@
         <div class="bg-white rounded-lg shadow-sm p-6 mb-6">
             <div class="flex flex-wrap justify-between items-start gap-4">
                 <div>
-                    <h1 class="text-2xl font-bold text-gray-900 font-montserrat">{{ $order->order_number }}</h1>
+                    <h1 class="text-2xl font-medium text-gray-900 font-display">{{ $order->order_number }}</h1>
                     <p class="text-gray-500">Passée le {{ $order->created_at->format('d/m/Y à H:i') }}</p>
                 </div>
                 <div class="flex items-center gap-3">

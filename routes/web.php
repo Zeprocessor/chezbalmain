@@ -99,6 +99,9 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
         Route::get('/{coupon}/modifier', App\Livewire\Admin\Coupons\Edit::class)->name('edit');
     });
 
+    // Animations festives
+    Route::get('/animations', App\Livewire\Admin\Festive\Index::class)->name('festive.index');
+
     // Paramètres
     Route::get('/parametres', App\Livewire\Admin\Settings\Index::class)->name('settings.index');
 });

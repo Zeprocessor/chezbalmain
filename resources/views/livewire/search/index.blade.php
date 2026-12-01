@@ -1,6 +1,6 @@
-<div class="bg-gray-50 min-h-screen py-8">
+<div class="bg-cream min-h-screen py-8">
     <div class="container mx-auto px-4">
-        <h1 class="text-3xl font-bold text-gray-900 mb-8 font-montserrat">Recherche</h1>
+        <h1 class="text-3xl font-medium text-gray-900 mb-8 font-display">Recherche</h1>
 
         <!-- Search Bar -->
         <div class="mb-8 max-w-2xl">

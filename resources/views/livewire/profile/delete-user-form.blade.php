@@ -25,7 +25,7 @@ new class extends Component
 
 <section class="space-y-6">
     <header>
-        <h2 class="font-montserrat text-lg font-bold text-gray-900">
+        <h2 class="font-display text-lg font-medium text-gray-900">
             Supprimer mon compte
         </h2>
 
@@ -43,7 +43,7 @@ new class extends Component
     <x-modal name="confirm-user-deletion" :show="$errors->isNotEmpty()" focusable>
         <form wire:submit="deleteUser" class="p-6">
 
-            <h2 class="font-montserrat text-lg font-bold text-gray-900">
+            <h2 class="font-display text-lg font-medium text-gray-900">
                 Confirmez-vous la suppression de votre compte ?
             </h2>
 

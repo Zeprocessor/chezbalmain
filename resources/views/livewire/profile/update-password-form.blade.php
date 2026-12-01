@@ -40,7 +40,7 @@ new class extends Component
 
 <section>
     <header>
-        <h2 class="font-montserrat text-lg font-bold text-gray-900">
+        <h2 class="font-display text-lg font-medium text-gray-900">
             Mot de passe
         </h2>
 

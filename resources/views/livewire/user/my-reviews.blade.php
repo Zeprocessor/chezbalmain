@@ -1,6 +1,6 @@
-<div class="bg-gray-50 min-h-screen py-8">
+<div class="bg-cream min-h-screen py-8">
     <div class="container mx-auto px-4 max-w-3xl">
-        <h1 class="text-3xl font-bold text-gray-900 mb-8 font-montserrat">Mes Avis</h1>
+        <h1 class="text-3xl font-medium text-gray-900 mb-8 font-display">Mes Avis</h1>
 
         @if($reviews->count() > 0)
             <div class="space-y-4">
